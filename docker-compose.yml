@@ -51,6 +51,7 @@ services:
     environment:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?define ADMIN_PASSWORD en .env}
       ADMIN_TOKEN_SECRET: ${ADMIN_TOKEN_SECRET:?define ADMIN_TOKEN_SECRET en .env (32+ caracteres aleatorios)}
+      ADMIN_TOTP_SECRET: ${ADMIN_TOTP_SECRET:-}
       DB_HOST: mysql
       DB_PORT: "3306"
       DB_USER: ${DB_USER:-scraperfy}

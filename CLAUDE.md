@@ -37,6 +37,15 @@ Los "productos" son servicios (extraccion de datos), no e-commerce — el flujo 
 
 ---
 
+## Sesiones en servidor, limite compartido y 2FA (admin)
+
+- **Sesiones revocables**: el token ahora es `id.exp.firma` y ademas el `id` debe existir en la tabla `admin_sesiones`; "Cerrar sesion" lo borra (antes un token robado valia 8h). Si la BD falla, nadie entra.
+- **Anti fuerza bruta compartido**: tabla `login_intentos` por IP (5 fallos -> 15 min), vale entre instancias y reinicios.
+- **2FA TOTP opcional**: si defines `ADMIN_TOTP_SECRET` (base32) el login exige tambien el codigo de 6 digitos de una app (Google Authenticator/Authy). Generar: `node scripts/totp-secret.mjs` (imprime el secreto y la URI otpauth). Sin la variable, el login funciona solo con contrasena.
+- **Requiere correr `npm run db:init`** (o el servicio `migrate` de docker compose) para crear `admin_sesiones` y `login_intentos`; sin esas tablas el login falla. Al desplegar, las sesiones actuales se invalidan.
+
+---
+
 ## Instruccion permanente
 
 **Despues de CADA tarea completada**: `git add`, `git commit`, `git push`.

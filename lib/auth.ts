@@ -1,13 +1,14 @@
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
+import type { RowDataPacket } from "mysql2/promise";
+import { execute, query } from "@/lib/db";
 
 export const COOKIE_NAME = "scraperfy_admin_token";
 export const SESSION_SECONDS = 60 * 60 * 8;
 
 /**
- * Secreto de firma. SIN valor por defecto: antes habia un fallback hardcodeado
- * en el repo publico, lo que permitia a cualquiera falsificar una sesion admin.
- * Si falta o es corto, la autenticacion falla cerrada (nadie entra).
+ * Secreto de firma. SIN valor por defecto: si falta o es corto, la autenticacion
+ * falla cerrada (nadie entra).
  */
 function getSecret(): string | null {
   const s = process.env.ADMIN_TOKEN_SECRET;
@@ -31,23 +32,48 @@ export function compararSeguro(a: string, b: string): boolean {
   return timingSafeEqual(ha, hb);
 }
 
-/** Token = `<expira_en_epoch_seg>.<firma HMAC-SHA256>`; no contiene el secreto. */
-export function generateToken(): string {
+/**
+ * Token = `<id>.<expira_epoch_seg>.<firma HMAC>`. Ademas de la firma, el id debe
+ * existir en `admin_sesiones`: asi "Cerrar sesion" invalida el token en el servidor.
+ */
+export async function generateToken(): Promise<string> {
   const secret = getSecret();
   if (!secret) throw new Error("ADMIN_TOKEN_SECRET no esta definido o tiene menos de 32 caracteres");
+  const id = randomBytes(24).toString("base64url");
   const exp = Math.floor(Date.now() / 1000) + SESSION_SECONDS;
-  const payload = String(exp);
+  await execute("DELETE FROM admin_sesiones WHERE expira < ?", [new Date()]); // limpieza oportunista
+  await execute("INSERT INTO admin_sesiones (id, expira) VALUES (?, ?)", [id, new Date(exp * 1000)]);
+  const payload = `${id}.${exp}`;
   return `${payload}.${firmar(payload, secret)}`;
 }
 
-export function verifyToken(token: string): boolean {
+function partes(token: string): { id: string; exp: number } | null {
   const secret = getSecret();
-  if (!secret) return false;
-  const [payload, firma, ...resto] = token.split(".");
-  if (!payload || !firma || resto.length) return false;
-  if (!/^\d+$/.test(payload)) return false;
-  if (!igual(firma, firmar(payload, secret))) return false;
-  return Number(payload) > Math.floor(Date.now() / 1000);
+  if (!secret) return null;
+  const p = token.split(".");
+  if (p.length !== 3) return null;
+  const [id, exp, firma] = p;
+  if (!id || !/^\d+$/.test(exp)) return null;
+  if (!igual(firma, firmar(`${id}.${exp}`, secret))) return null;
+  if (Number(exp) <= Math.floor(Date.now() / 1000)) return null;
+  return { id, exp: Number(exp) };
+}
+
+export async function verifyToken(token: string): Promise<boolean> {
+  const t = partes(token);
+  if (!t) return false;
+  try {
+    const rows = await query<RowDataPacket>("SELECT 1 FROM admin_sesiones WHERE id = ? AND expira > ? LIMIT 1", [t.id, new Date()]);
+    return rows.length > 0;
+  } catch {
+    return false; // si la BD falla, nadie entra
+  }
+}
+
+/** Revoca la sesion de un token (cerrar sesion). */
+export async function revokeToken(token: string): Promise<void> {
+  const t = partes(token);
+  if (t) await execute("DELETE FROM admin_sesiones WHERE id = ?", [t.id]);
 }
 
 export async function getAdminToken(): Promise<string | undefined> {

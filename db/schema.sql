@@ -51,3 +51,19 @@ CREATE TABLE IF NOT EXISTS solicitudes (
   KEY idx_solicitudes_fecha (fecha),
   KEY idx_solicitudes_leido (leido)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sesiones de admin activas: el token solo vale si su id esta aqui (permite cerrar sesion de verdad).
+CREATE TABLE IF NOT EXISTS admin_sesiones (
+  id     VARCHAR(64) NOT NULL,
+  expira DATETIME    NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_admin_sesiones_expira (expira)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Intentos fallidos de login por IP (compartido entre instancias).
+CREATE TABLE IF NOT EXISTS login_intentos (
+  ip    VARCHAR(64) NOT NULL,
+  n     INT         NOT NULL DEFAULT 0,
+  hasta DATETIME    NOT NULL,
+  PRIMARY KEY (ip)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
