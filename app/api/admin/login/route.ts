@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ipDe } from "@/lib/ip";
 import type { RowDataPacket } from "mysql2/promise";
 import { COOKIE_NAME, SESSION_SECONDS, compararSeguro, generateToken } from "@/lib/auth";
 import { totpActivo, verificarTotp } from "@/lib/totp";
@@ -7,10 +8,6 @@ import { execute, query } from "@/lib/db";
 // Anti fuerza bruta compartido entre instancias (tabla login_intentos): 5 fallos -> bloqueo de 15 min por IP.
 const MAX_FALLOS = 5;
 const VENTANA_MS = 15 * 60 * 1000;
-
-function ipDe(request: NextRequest): string {
-  return (request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "desconocida").slice(0, 64);
-}
 
 /** El login pregunta si debe mostrar el campo de codigo 2FA. */
 export async function GET() {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ipDe } from "@/lib/ip";
 import { saveSolicitud } from "@/lib/data";
 import { notificarSolicitud } from "@/lib/n8n";
 
@@ -27,10 +28,6 @@ const MIN_LLENADO_MS = 3000;
 const MAX_BODY_BYTES = 20_000;
 const porIp = new Map<string, number[]>();
 let globales: number[] = [];
-
-function ipDe(request: NextRequest): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "desconocida";
-}
 
 /** true si todavia hay cupo (y lo consume). */
 function consumirCupo(ip: string): boolean {

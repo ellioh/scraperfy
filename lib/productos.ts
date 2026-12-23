@@ -1,4 +1,5 @@
 import type { RowDataPacket } from "mysql2/promise";
+import { ErrorValidacion } from "@/lib/errors";
 import { execute, parseJsonArray, query } from "@/lib/db";
 
 export interface Producto {
@@ -81,8 +82,8 @@ export async function saveProducto(data: Partial<Producto> & { nombre: string })
     orden: data.orden ?? 99,
   };
 
-  if (!TIPOS.includes(producto.tipo)) throw new Error("Tipo de servicio invalido");
-  if (!Number.isFinite(producto.precio) || producto.precio < 0) throw new Error("Precio invalido");
+  if (!TIPOS.includes(producto.tipo)) throw new ErrorValidacion("Tipo de servicio invalido");
+  if (!Number.isFinite(producto.precio) || producto.precio < 0) throw new ErrorValidacion("Precio invalido");
 
   await execute(
     `INSERT INTO productos

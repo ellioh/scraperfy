@@ -46,6 +46,13 @@ Los "productos" son servicios (extraccion de datos), no e-commerce — el flujo 
 
 ---
 
+## IP del cliente y errores (admin/contacto)
+
+- `lib/ip.ts`: la IP para limites (login y contacto) ya no es la primera entrada de `x-forwarded-for` (falsificable) sino la que agrego el proxy de confianza, contando desde la derecha segun `TRUSTED_PROXY_HOPS` (default 1 = Caddy/Vercel/nginx delante; poner 2 si ademas hay Cloudflare; 0 = ignorar la cabecera). Si el valor no coincide con tu infraestructura, todos los visitantes comparten IP o el limite es evadible: confirmarlo al desplegar.
+- `lib/errors.ts`: las APIs admin de blog/productos solo devuelven el mensaje real para `ErrorValidacion` (slug repetido, precio invalido, etc.); cualquier otro error se registra en consola y se responde "Error interno del servidor". Al validar algo nuevo, lanzar `ErrorValidacion`, no `Error`.
+
+---
+
 ## Instruccion permanente
 
 **Despues de CADA tarea completada**: `git add`, `git commit`, `git push`.

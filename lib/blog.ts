@@ -1,4 +1,5 @@
 import type { RowDataPacket } from "mysql2/promise";
+import { ErrorValidacion } from "@/lib/errors";
 import { execute, parseJsonArray, query, toIso } from "@/lib/db";
 
 export interface Post {
@@ -81,8 +82,8 @@ export async function savePost(data: Partial<Post> & { titulo: string; contenido
   };
 
   const fechaPub = new Date(post.fechaPublicacion);
-  if (!post.slug) throw new Error("No se pudo generar un slug a partir del titulo");
-  if (Number.isNaN(fechaPub.getTime())) throw new Error("Fecha de publicacion invalida");
+  if (!post.slug) throw new ErrorValidacion("No se pudo generar un slug a partir del titulo");
+  if (Number.isNaN(fechaPub.getTime())) throw new ErrorValidacion("Fecha de publicacion invalida");
 
   const tags = JSON.stringify(post.tags);
   const publicado = post.publicado ? 1 : 0;
@@ -113,7 +114,7 @@ export async function savePost(data: Partial<Post> & { titulo: string; contenido
     }
   } catch (err) {
     if ((err as { code?: string }).code === "ER_DUP_ENTRY") {
-      throw new Error(`Ya existe otro post con el slug "${post.slug}"`);
+      throw new ErrorValidacion(`Ya existe otro post con el slug "${post.slug}"`);
     }
     throw err;
   }

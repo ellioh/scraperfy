@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getProductos, getProductoById, saveProducto, deleteProducto } from "@/lib/productos";
 import { isAuthenticated } from "@/lib/auth";
+import { respuestaError } from "@/lib/errors";
 
 export async function GET() {
   if (!(await isAuthenticated())) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
@@ -14,7 +15,7 @@ export async function POST(req: NextRequest) {
     const producto = await saveProducto(data);
     return NextResponse.json(producto, { status: 201 });
   } catch (err: unknown) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Error" }, { status: 400 });
+    return respuestaError(err, "productos");
   }
 }
 
@@ -26,7 +27,7 @@ export async function PUT(req: NextRequest) {
     const producto = await saveProducto(data);
     return NextResponse.json(producto);
   } catch (err: unknown) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Error" }, { status: 400 });
+    return respuestaError(err, "productos");
   }
 }
 
@@ -38,6 +39,6 @@ export async function DELETE(req: NextRequest) {
     await deleteProducto(id);
     return NextResponse.json({ ok: true });
   } catch (err: unknown) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Error" }, { status: 400 });
+    return respuestaError(err, "productos");
   }
 }

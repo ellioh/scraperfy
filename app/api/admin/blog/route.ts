@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPosts, getPostById, savePost, deletePost } from "@/lib/blog";
 import { isAuthenticated } from "@/lib/auth";
+import { respuestaError } from "@/lib/errors";
 
 export async function GET() {
   if (!(await isAuthenticated())) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
@@ -14,7 +15,7 @@ export async function POST(req: NextRequest) {
     const post = await savePost(data);
     return NextResponse.json(post, { status: 201 });
   } catch (err: unknown) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Error" }, { status: 400 });
+    return respuestaError(err, "blog");
   }
 }
 
@@ -26,7 +27,7 @@ export async function PUT(req: NextRequest) {
     const post = await savePost(data);
     return NextResponse.json(post);
   } catch (err: unknown) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Error" }, { status: 400 });
+    return respuestaError(err, "blog");
   }
 }
 
@@ -38,6 +39,6 @@ export async function DELETE(req: NextRequest) {
     await deletePost(id);
     return NextResponse.json({ ok: true });
   } catch (err: unknown) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Error" }, { status: 400 });
+    return respuestaError(err, "blog");
   }
 }
