@@ -17,12 +17,70 @@ function esUrlHttp(value: string): boolean {
   }
 }
 
+// --- Anti-spam ---
+// Limite por IP (en memoria, por instancia): 5 envios por hora, y tope global
+// de 100 por hora para frenar ataques distribuidos. Tiempo minimo de llenado: 3 s.
+const MAX_POR_IP = 5;
+const MAX_GLOBAL = 100;
+const VENTANA_MS = 60 * 60 * 1000;
+const MIN_LLENADO_MS = 3000;
+const MAX_BODY_BYTES = 20_000;
+const porIp = new Map<string, number[]>();
+let globales: number[] = [];
+
+function ipDe(request: NextRequest): string {
+  return request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "desconocida";
+}
+
+/** true si todavia hay cupo (y lo consume). */
+function consumirCupo(ip: string): boolean {
+  const ahora = Date.now();
+  const corte = ahora - VENTANA_MS;
+  globales = globales.filter((t) => t > corte);
+  const propios = (porIp.get(ip) ?? []).filter((t) => t > corte);
+  if (propios.length >= MAX_POR_IP || globales.length >= MAX_GLOBAL) {
+    porIp.set(ip, propios);
+    return false;
+  }
+  propios.push(ahora);
+  globales.push(ahora);
+  porIp.set(ip, propios);
+  // Evita que el mapa crezca sin limite
+  if (porIp.size > 5000) {
+    for (const [k, v] of porIp) if (!v.some((t) => t > corte)) porIp.delete(k);
+  }
+  return true;
+}
+
 export async function POST(request: NextRequest) {
+  const largo = Number(request.headers.get("content-length") ?? 0);
+  if (largo > MAX_BODY_BYTES) {
+    return NextResponse.json({ ok: false, msg: "Solicitud demasiado grande" }, { status: 413 });
+  }
+
   let body: Record<string, unknown>;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ ok: false, msg: "Solicitud invalida" }, { status: 400 });
+  }
+
+  // Honeypot: campo oculto que un humano nunca llena. Se responde "ok" para no
+  // darle pistas al bot, pero no se guarda nada.
+  if (typeof body.sitio_web === "string" && body.sitio_web.trim() !== "") {
+    return NextResponse.json({ ok: true, id: "0" });
+  }
+  // Tiempo minimo de llenado: los bots envian en milisegundos.
+  const render = Number(body.t);
+  if (!Number.isFinite(render) || Date.now() - render < MIN_LLENADO_MS) {
+    return NextResponse.json({ ok: true, id: "0" });
+  }
+
+  if (!consumirCupo(ipDe(request))) {
+    return NextResponse.json(
+      { ok: false, msg: "Demasiados envios, intenta de nuevo mas tarde" },
+      { status: 429 }
+    );
   }
 
   const nombre = texto(body.nombre, 150);

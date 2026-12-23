@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import Link from "next/link";
 
 export interface PlanOpcion {
@@ -11,8 +11,10 @@ export default function ContactoForm({ planes, planInicial }: { planes: PlanOpci
   const [form, setForm] = useState({
     nombre: "", email: "", empresa: "", url_objetivo: "",
     frecuencia: "", formato: "", descripcion: "", plan: planInicial,
+    sitio_web: "", // honeypot: debe quedar vacio
   });
-  const [estado, setEstado] = useState<"idle" | "enviando" | "ok" | "error">("idle");
+  const montado = useRef(Date.now()); // anti-spam: tiempo minimo de llenado
+  const [estado, setEstado] = useState<"idle" | "enviando" | "ok" | "error" | "limite">("idle");
 
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
 
@@ -22,9 +24,11 @@ export default function ContactoForm({ planes, planInicial }: { planes: PlanOpci
     try {
       const res = await fetch("/api/contacto", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, t: montado.current }),
       });
-      if ((await res.json()).ok) setEstado("ok");
+      const data = await res.json();
+      if (data.ok) setEstado("ok");
+      else if (res.status === 429) setEstado("limite");
       else setEstado("error");
     } catch { setEstado("error"); }
   };
@@ -58,6 +62,12 @@ export default function ContactoForm({ planes, planInicial }: { planes: PlanOpci
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-4">
+            {/* Honeypot anti-spam: oculto para personas */}
+            <div aria-hidden="true" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, overflow: "hidden" }}>
+              <label>No llenar este campo
+                <input tabIndex={-1} autoComplete="off" value={form.sitio_web} onChange={e => set("sitio_web", e.target.value)} />
+              </label>
+            </div>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs text-gray-400 block mb-1.5">Nombre *</label>
@@ -118,6 +128,11 @@ export default function ContactoForm({ planes, planInicial }: { planes: PlanOpci
                 placeholder="¿Qué datos necesitas extraer? ¿Cuántas URLs? ¿Algún requisito especial?"
                 className="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none" />
             </div>
+            {estado === "limite" && (
+              <p className="text-sm text-amber-300 bg-amber-950/30 border border-amber-800 rounded-xl px-4 py-3">
+                Has enviado varias solicitudes seguidas. Intenta de nuevo en un rato.
+              </p>
+            )}
             {estado === "error" && (
               <p className="text-sm text-red-400 bg-red-950/30 border border-red-800 rounded-xl px-4 py-3">
                 Error al enviar. Intenta nuevamente o escríbenos directamente.

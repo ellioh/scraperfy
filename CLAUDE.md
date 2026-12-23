@@ -22,6 +22,13 @@ Los "productos" son servicios (extraccion de datos), no e-commerce — el flujo 
 
 ---
 
+## Anti-spam del formulario de contacto
+
+- `/api/contacto`: limite 5 envios/hora por IP y 100/hora global (en memoria, por instancia; responde 429), tope de 20KB por solicitud, honeypot (`sitio_web`, oculto en el form) y tiempo minimo de llenado de 3 s (`t` = momento de render). Honeypot/tiempo minimo responden `ok` falso-positivo sin guardar nada, para no dar pistas al bot.
+- Si hay mucho spam real, el siguiente paso es un captcha (Cloudflare Turnstile) o un limite en BD/Redis (el actual se reinicia con cada deploy y no se comparte entre instancias).
+
+---
+
 ## Instruccion permanente
 
 **Despues de CADA tarea completada**: `git add`, `git commit`, `git push`.
