@@ -1,6 +1,23 @@
 export function renderMarkdown(raw: string): string {
+  function escHtml(s: string): string {
+    return s
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  // Solo http(s), mailto y rutas/anchors relativos; bloquea javascript:, data:, etc.
+  function urlSegura(u: string): string {
+    const url = u.trim().replace(/&amp;/g, "&");
+    return /^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(url) ? url.replace(/&/g, "&amp;") : "#";
+  }
+
+  // Se escapa TODO el texto antes de aplicar el formato: el HTML crudo del
+  // markdown nunca llega al navegador (evita XSS almacenado en el blog).
   function inlineFmt(text: string): string {
-    return text
+    return escHtml(text)
       .replace(/\*\*([^*]+)\*\*/g, '<strong class="text-white font-semibold">$1</strong>')
       .replace(/\*([^*\n]+?)\*/g, '<em class="text-gray-300 italic">$1</em>')
       .replace(
@@ -9,12 +26,9 @@ export function renderMarkdown(raw: string): string {
       )
       .replace(
         /\[([^\]]+)\]\(([^)]+)\)/g,
-        '<a href="$2" class="text-emerald-400 hover:text-emerald-300 underline" target="_blank" rel="noopener noreferrer">$1</a>'
+        (_m, label: string, href: string) =>
+          `<a href="${urlSegura(href)}" class="text-emerald-400 hover:text-emerald-300 underline" target="_blank" rel="noopener noreferrer">${label}</a>`
       );
-  }
-
-  function escHtml(s: string): string {
-    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
   const blocks = raw.trim().split(/\n{2,}/);

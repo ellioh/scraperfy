@@ -12,6 +12,16 @@ Los "productos" son servicios (extraccion de datos), no e-commerce — el flujo 
 
 ---
 
+## Seguridad del panel admin (corregido)
+
+- Antes: el token de sesion era `base64(SECRETO:timestamp)` (sin firma, sin expiracion real) y `ADMIN_TOKEN_SECRET` tenia un valor por defecto hardcodeado en el repo publico -> cualquiera podia falsificar una cookie admin sin conocer la contrasena.
+- Ahora (`lib/auth.ts`): token `expira.HMAC-SHA256(expira)`, verificacion en tiempo constante, expira a las 8h. **`ADMIN_TOKEN_SECRET` es obligatorio (32+ caracteres, sin fallback)**: si falta, nadie puede entrar. Cambiar el secreto invalida todas las sesiones.
+- Login: comparacion de contrasena en tiempo constante, bloqueo 15 min tras 5 fallos por IP (en memoria), cookie `SameSite=Strict`.
+- Markdown del blog: todo el texto se escapa antes de dar formato y los enlaces solo permiten http(s)/mailto/relativos (evita XSS almacenado). JSON-LD escapa `<`.
+- **Accion en produccion**: revisar que `ADMIN_TOKEN_SECRET` este definido con un valor aleatorio propio (`openssl rand -base64 32`) y cambiar `ADMIN_PASSWORD` si alguna vez se uso un valor de ejemplo.
+
+---
+
 ## Instruccion permanente
 
 **Despues de CADA tarea completada**: `git add`, `git commit`, `git push`.
