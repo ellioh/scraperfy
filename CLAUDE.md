@@ -29,6 +29,14 @@ Los "productos" son servicios (extraccion de datos), no e-commerce — el flujo 
 
 ---
 
+## Endurecimiento adicional (2026-12)
+
+- Next.js actualizado a 16.x (`npm audit` en 0 vulnerabilidades; la 15.3.3 tenia criticas: SSRF, RCE en flight, exposicion de Server Actions). Si `npm audit` vuelve a marcar algo, `npm audit fix` y probar `npm run build`.
+- Cabeceras de seguridad globales en `next.config.ts` (CSP, X-Frame-Options DENY, nosniff, HSTS, Referrer-Policy, Permissions-Policy). La CSP lleva `unsafe-inline` por Next y el JSON-LD; si se agrega un script/CDN externo hay que permitirlo ahi.
+- `app/admin/dashboard/layout.tsx` exige sesion en el servidor para TODAS las paginas del panel.
+
+---
+
 ## Instruccion permanente
 
 **Despues de CADA tarea completada**: `git add`, `git commit`, `git push`.
